@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Legend } from "recharts";
 import { Search, Zap, Dices, Target, TrendingUp, BookOpen, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import ActivityHeatmap from "@/components/ActivityHeatmap";
+import ProblemRecommendations from "@/components/ProblemRecommendations";
+import HandleComparison from "@/components/HandleComparison";
 
 interface UserInfo {
   handle: string;
@@ -25,6 +28,7 @@ interface Problem {
 interface Submission {
   problem: Problem;
   verdict: string;
+  creationTimeSeconds: number;
 }
 
 interface RatingChange {
@@ -141,6 +145,16 @@ export default function Home() {
     }
   };
 
+  const solvedProblems = useMemo(() => {
+    const solved = new Set<string>();
+    submissions.forEach((sub) => {
+      if (sub.verdict === "OK") {
+        solved.add(`${sub.problem.contestId}-${sub.problem.index}`);
+      }
+    });
+    return solved;
+  }, [submissions]);
+
   const dsaTopics = [
     { name: "Basics of Programming", link: "https://www.youtube.com/playlist?list=PLfqMhTWNBTe0b2nM6JHVCnAkhQRGiZMSJ" },
     { name: "Arrays", link: "https://www.youtube.com/playlist?list=PL5tcWHG-UPH1Ul5WwZi8trZ0y0msCgkio" },
@@ -205,6 +219,9 @@ export default function Home() {
             )}
           </CardContent>
         </Card>
+
+        {/* Handle Comparison */}
+        <HandleComparison />
 
         {/* User Profile */}
         {userInfo && (
@@ -286,6 +303,11 @@ export default function Home() {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {/* Activity Heatmap */}
+        {submissions.length > 0 && (
+          <ActivityHeatmap submissions={submissions} />
         )}
 
         {/* Problem Generators */}
@@ -375,6 +397,15 @@ export default function Home() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Problem Recommendations */}
+        {weakTags.length > 0 && submissions.length > 0 && (
+          <ProblemRecommendations
+            weakTags={weakTags}
+            solvedProblems={solvedProblems}
+            userRating={userInfo?.rating}
+          />
+        )}
 
         {/* Rating Progress */}
         {ratings.length > 0 && (
