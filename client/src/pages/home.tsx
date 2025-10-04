@@ -75,7 +75,6 @@ export default function Home() {
     setError(null);
 
     try {
-      // Fetch user info
       const userResponse = await fetch(
         `https://codeforces.com/api/user.info?handles=${handle}`
       );
@@ -84,32 +83,38 @@ export default function Home() {
         setUserInfo(userData.result[0]);
       }
 
-      // Fetch submissions
       const submissionsResponse = await fetch(
-        `https://codeforces.com/api/user.status?handle=${handle}`
+      `https://codeforces.com/api/user.status?handle=${handle}`
       );
       const submissionsData = await submissionsResponse.json();
       if (submissionsData.status === "OK") {
         setSubmissions(submissionsData.result);
-        
-        // Calculate tag statistics
-        const tagsMap: { [key: string]: number } = {};
+        const tagsStats: { [key: string]: { total: number; accepted: number } } = {};
+
         submissionsData.result.forEach((sub: Submission) => {
-          if (sub.verdict === "OK") {
-            sub.problem.tags.forEach((tag: string) => {
-              tagsMap[tag] = (tagsMap[tag] || 0) + 1;
-            });
-          }
+          sub.problem.tags.forEach((tag: string) => {
+            if (!tagsStats[tag]) {
+              tagsStats[tag] = { total: 0, accepted: 0 };
+            }
+            tagsStats[tag].total += 1;
+            if (sub.verdict === "OK") {
+              tagsStats[tag].accepted += 1;
+            }
+          });
         });
-        
-        const sorted = Object.entries(tagsMap).sort((a, b) => a[1] - b[1]);
-        setTagStats(
-          Object.entries(tagsMap).map(([name, value]) => ({ name, value }))
-        );
-        setWeakTags(sorted.slice(0, 3).map(([tag]) => tag));
+        const tagStatsWithRate = Object.entries(tagsStats).map(([tag, stats]) => {
+          const rate = stats.total > 0 ? stats.accepted / stats.total : 0;
+          return { name: tag, value: stats.accepted, rate };
+        });
+
+        const sortedByRate = [...tagStatsWithRate].sort((a, b) => a.rate - b.rate);
+
+        setWeakTags(sortedByRate.slice(0, 3).map(t => t.name));
+
+        setTagStats(tagStatsWithRate);
       }
 
-      // Fetch rating history
+
       const ratingsResponse = await fetch(
         `https://codeforces.com/api/user.rating?handle=${handle}`
       );
@@ -157,30 +162,30 @@ export default function Home() {
 
   const dsaTopics = [
     { name: "Basics of Programming", link: "https://www.youtube.com/playlist?list=PLfqMhTWNBTe0b2nM6JHVCnAkhQRGiZMSJ" },
-    { name: "Arrays", link: "https://www.youtube.com/playlist?list=PL5tcWHG-UPH1Ul5WwZi8trZ0y0msCgkio" },
-    { name: "Strings", link: "https://www.youtube.com/playlist?list=PL1w8k37X_6L9K6GfHcDbn1AXUa8xX5OFC" },
-    { name: "Recursion & Backtracking", link: "https://www.youtube.com/playlist?list=PLzjZaW71kMwQ-D3yVei6IS7pM-7vnvZms" },
-    { name: "Linked List", link: "https://www.youtube.com/playlist?list=PLgUwDviBIf0pmD4Eur5F7n6mMh0lR_XQX" },
-    { name: "Stacks & Queues", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiFc7hJ5eeCb579PS8p-en4f" },
-    { name: "Binary Trees", link: "https://www.youtube.com/playlist?list=PLzjZaW71kMwQUNqJc9YZGpDWjkjbpIgGM" },
-    { name: "Binary Search Trees", link: "https://www.youtube.com/playlist?list=PLzjZaW71kMwRwd0WdL7hhsIFtT6GAQWJk" },
-    { name: "Heaps & Priority Queue", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiFj7s8fOtg3bQ_HMEPZ2Naa" },
-    { name: "Hashing & HashMaps", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiFj7s8fOtg3bQ_HMEPZ2Naa" },
-    { name: "Graphs (BFS, DFS, Shortest Path, MST)", link: "https://www.youtube.com/playlist?list=PL2_aWCzGMAwLZp6LMUKI3cc7pgGsasm2_" },
-    { name: "Dynamic Programming", link: "https://www.youtube.com/playlist?list=PL_z_8CaSLPWekqhdCPmFohncHwz8TY2Go" },
-    { name: "Greedy Algorithms", link: "https://www.youtube.com/playlist?list=PLb3g_Z8nEv1h1n7XQW9i09gkLRxFRX9Wt" },
-    { name: "Segment Trees & Fenwick Trees", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiHU9RL8nFRmE1WdE2c4AOaL" },
-    { name: "Advanced Graphs & Flows", link: "https://www.youtube.com/playlist?list=PLzjZaW71kMwSh7awVaPJ8QqK3qfx3aJTg" },
-    { name: "Number Theory", link: "https://www.youtube.com/playlist?list=PLDV1Zeh2NRsDh4LdjBOxBuE4iA2uK9XgX" },
-    { name: "Bit Manipulation", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiHU9RL8nFRmE1WdE2c4AOaL" },
-    { name: "Tries", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiE1SLeGqxKfpUu3HP3U3pXJ" },
-    { name: "Disjoint Set Union (DSU)", link: "https://www.youtube.com/playlist?list=PL-Jc9J83PIiFj7s8fOtg3bQ_HMEPZ2Naa" },
+    { name: "Arrays", link: "https://youtube.com/playlist?list=PLgUwDviBIf0rENwdL0nEH0uGom9no0nyB&si=LsrYf3rLjpq7wC1L" },
+    { name: "Strings", link: "https://youtube.com/playlist?list=PLPyD8bF-abzsMF6e44aiWzlTT2VrZwjLu&si=6GZOMwFTAwUylJeU" },
+    { name: "Recursion & Backtracking", link: "https://youtube.com/playlist?list=PLgUwDviBIf0rGlzIn_7rsaR2FQ5e6ZOL9&si=1f8vXETYJhDi_ejB" },
+    { name: "Linked List", link: "https://youtube.com/playlist?list=PLgUwDviBIf0rAuz8tVcM0AymmhTRsfaLU&si=s3h7fHhW_XabqWa4" },
+    { name: "Stacks & Queues", link: "https://youtube.com/playlist?list=PLzjZaW71kMwRTtDWYVPvkJypUpKWbuT7_&si=RTxncMtppdeCDDQz" },
+    { name: "Binary Trees", link: "https://youtube.com/playlist?list=PLzjZaW71kMwQ-JABTOTypnpRk1BnD2Nx4&si=_YJbfIBPeD_enVIn" },
+    { name: "Binary Search Trees", link: "https://youtube.com/playlist?list=PLzjZaW71kMwQ-JABTOTypnpRk1BnD2Nx4&si=_YJbfIBPeD_enVIn" },
+    { name: "Heaps & Priority Queue", link: "https://youtube.com/playlist?list=PLzjZaW71kMwTF8ZcUwm9md_3MvtOfwGow&si=JwYf5uO3MsdKNgWE" },
+    { name: "Hashing & HashMaps", link: "https://youtube.com/playlist?list=PLzjZaW71kMwQ-D3oxCEDHAvYu8VC1XOsS&si=F8lTpJ0SOp7-rKRM" },
+    { name: "Graphs (BFS, DFS, Shortest Path, MST)", link: "https://youtube.com/playlist?list=PLgUwDviBIf0oE3gA41TKO2H5bHpPd7fzn&si=VzA5i7-EuEPpU5Sb" },
+    { name: "Dynamic Programming", link: "https://youtube.com/playlist?list=PLgUwDviBIf0qUlt5H_kiKYaNSqJ81PMMY&si=Og6an1X-4dhwjKVK" },
+    { name: "Greedy Algorithms", link: "https://youtube.com/playlist?list=PLgUwDviBIf0rF1w2Koyh78zafB0cz7tea&si=mHwZsLm8KZ0-vc2m" },
+    { name: "Segment Trees & Fenwick Trees", link: "https://youtube.com/playlist?list=PLEL7R4Pm6EmA1wAlmJs1LwPmSWmRnsA3H&si=CmpBHhMnpNZP15j6" },
+    { name: "Advanced Graphs & Flows", link: "https://youtube.com/playlist?list=PLgUwDviBIf0oE3gA41TKO2H5bHpPd7fzn&si=VzA5i7-EuEPpU5Sb" },
+    { name: "Number Theory", link: "https://youtube.com/playlist?list=PLauivoElc3giVROwL-6g9hO-LlSen_NaV&si=HID_xDfgz5T6W7bD" },
+    { name: "Bit Manipulation", link: "https://youtube.com/playlist?list=PL-Jc9J83PIiFJRioti3ZV7QabwoJK6eKe&si=g2urh44aEfy6-zFB" },
+    { name: "Tries", link: "https://youtube.com/playlist?list=PLgUwDviBIf0pcIDCZnxhv0LkHf5KzG9zp&si=yobWYwz8Q9TomlME" },
+    { name: "Disjoint Set Union (DSU)", link: "https://youtu.be/zEAmQqOpfzM?si=mPx7GpSXQKbTwLCB" },
   ];
 
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-6xl mx-auto p-6 space-y-8">
-        {/* Header */}
+        
         <div className="text-center space-y-4">
           <div className="flex items-center justify-center gap-3">
             <Zap className="w-12 h-12 text-primary" />
@@ -193,7 +198,6 @@ export default function Home() {
           </p>
         </div>
 
-        {/* Search Input */}
         <Card>
           <CardContent className="pt-6">
             <div className="flex gap-2">
@@ -220,10 +224,8 @@ export default function Home() {
           </CardContent>
         </Card>
 
-        {/* Handle Comparison */}
         <HandleComparison />
 
-        {/* User Profile */}
         {userInfo && (
           <Card className="border-l-4 border-l-primary">
             <CardHeader>
@@ -260,7 +262,6 @@ export default function Home() {
           </Card>
         )}
 
-        {/* Tag Distribution */}
         {tagStats.length > 0 && (
           <Card>
             <CardHeader>
@@ -305,12 +306,10 @@ export default function Home() {
           </Card>
         )}
 
-        {/* Activity Heatmap */}
         {submissions.length > 0 && (
           <ActivityHeatmap submissions={submissions} />
         )}
 
-        {/* Problem Generators */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
@@ -398,7 +397,6 @@ export default function Home() {
           </Card>
         </div>
 
-        {/* Problem Recommendations */}
         {weakTags.length > 0 && submissions.length > 0 && (
           <ProblemRecommendations
             weakTags={weakTags}
@@ -407,7 +405,6 @@ export default function Home() {
           />
         )}
 
-        {/* Rating Progress */}
         {ratings.length > 0 && (
           <Card>
             <CardHeader>
@@ -451,7 +448,6 @@ export default function Home() {
           </Card>
         )}
 
-        {/* DSA Resources */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
